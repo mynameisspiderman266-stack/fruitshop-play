@@ -1,9 +1,11 @@
-# 合成水果铺
+# 合成水果铺 · Fruit Merge Shop
 
-[▶ 点击试玩](https://mynameisspiderman266-stack.github.io/fruitshop-play/)
+[中文试玩](https://mynameisspiderman266-stack.github.io/fruitshop-play/?lang=zh) · [Play in English](https://mynameisspiderman266-stack.github.io/fruitshop-play/?lang=en)
 
-竖屏合成经营小游戏，支持鼠标和触屏操作。首次加载需要下载约 18 MB，进度条完成后进入游戏。浏览器存档保存在当前浏览器中。
+点击果篮进货，把两个相同的水果拖到一起合成，凑齐材料后点「交付」。在「设置」底部可以切换语言。进度保存在当前浏览器中。
 
-此仓库仅包含已编译的网页运行文件，不包含 Unity 工程源码。链接将在 GitHub Pages 部署成功后生效。
+Tap the basket to buy items. Drag one fruit onto a matching fruit to merge them. Collect the items shown on an order and tap **Deliver**. Open **Settings** to change languages. Your progress stays in this browser.
 
-发布步骤见 [PAGES_SETUP.md](PAGES_SETUP.md)。
+[直接打开 / Play](https://mynameisspiderman266-stack.github.io/fruitshop-play/) · v1.1.0 · Unity WebGL · 18 MB
+
+[Font license](WebGL/Licenses/NotoSansSC-OFL.txt)
