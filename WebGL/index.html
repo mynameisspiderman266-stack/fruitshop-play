@@ -13,15 +13,31 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./fruitshop-32.png">
   <title>合成水果铺</title>
   <style>
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #ffd9a0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #ffd9a0; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     #wrap { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
-    #unity-canvas { display: block; background: #ffd9a0; outline: none; -webkit-tap-highlight-color: transparent; }
+    #unity-canvas { touch-action:none; display: block; background: #ffd9a0; outline: none; -webkit-tap-highlight-color: transparent; }
     #loading { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #ffd9a0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #fff; z-index: 10; transition: opacity .3s; }
     #loading .title { font-size: min(7.4vw, 30px); white-space: nowrap; font-weight: bold; letter-spacing: .5px; text-shadow: 0 2px 0 #c97b2a, 0 0 6px rgba(0,0,0,.15); margin-bottom: 26px; }
     #loading .bar { width: 62vw; max-width: 320px; height: 14px; border-radius: 7px; background: rgba(255,255,255,.5); overflow: hidden; box-shadow: inset 0 0 0 2px rgba(201,123,42,.35); }
     #loading .fill { width: 0; height: 100%; background: #f2793d; border-radius: 7px; transition: width .2s; }
     #loading .tip { margin-top: 14px; font-size: 14px; opacity: .95; color: #8a4a12; }
     #err { display: none; position: fixed; left: 8%; right: 8%; top: 40%; padding: 16px; border-radius: 12px; background: rgba(0,0,0,.75); color: #fff; font: 14px/1.6 -apple-system, "PingFang SC", sans-serif; z-index: 20; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #data-link, #data-settings button { border: none; font: 600 16px/1.3 system-ui,sans-serif; cursor: pointer; min-height:44px; }
+    #data-link { position:fixed; z-index:22; bottom:max(env(safe-area-inset-bottom), 10px); left:50%; transform:translateX(-50%); color:#6b3a18; white-space:nowrap; background:#fff9e7; padding:6px 18px; border-radius:28px; }
+    #data-settings:not([hidden]) { position:fixed; inset:0; display:grid; place-items:center; background:rgba(50,27,9,.64); z-index:40; padding:16px; touch-action:pan-y; }
+    #data-settings section { width:min(390px,100%); max-height:calc(100vh - 36px); max-height:calc(100dvh - 36px); box-sizing:border-box; overflow:auto; overscroll-behavior:contain; background:#fff9e7; color:#562d10; border:3px solid #d28e42; border-radius:22px; padding:20px; font:16px/1.45 system-ui,sans-serif; }
+    #data-settings h2 { margin:0; font-size:22px; } #data-state { font-weight:600; }
+    #data-settings button { padding:9px 14px; border-radius:12px; background:#f4deb4; color:#562d10; }
+    #data-settings footer { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+    #data-settings #data-toggle { background:#237033; color:white; }
+    @media (max-width:360px), (max-height:450px) {
+      #data-settings section { padding:14px; font-size:15px; line-height:1.35; }
+      #data-settings p { margin:10px 0; }
+      #data-settings button { padding:7px 10px; font-size:15px; }
+    }
+    @media (max-height:450px) {
+      #data-settings section { width:min(600px,100%); }
+    }
   </style>
 </head>
 <body>
@@ -32,6 +48,15 @@
     <div class="tip" id="tip">加载中 0%</div>
   </div>
   <div id="err"></div>
+  <button type="button" id="data-link">数据设置</button>
+  <div hidden id="data-settings" role="dialog" aria-modal="true" aria-labelledby="data-title" aria-describedby="data-notice">
+    <section>
+      <h2 id="data-title"></h2>
+      <p id="data-notice"></p>
+      <p id="data-state" role="status"></p>
+      <footer><button type="button" id="data-toggle" hidden></button><button type="button" id="data-close"></button></footer>
+    </section>
+  </div>
   <!-- 微信小游戏 SDK 浏览器兼容层：必须在 Unity 加载之前引入，否则读存档时会崩 -->
   <script src="wx-web-shim.js"></script>
   <script>
@@ -63,6 +88,10 @@
         }
       } catch (_) {}
     };
+  </script>
+  <script src="yoyo-ops.js" data-project="fruitshop"></script>
+  <script src="fruitshop-events.js"></script>
+  <script>
     var canvas = document.getElementById('unity-canvas');
     // 竖屏 9:16 为主：手机上铺满全屏；电脑浏览器上按 9:16 居中显示
     function fit() {
@@ -77,31 +106,32 @@
     window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
     fit();
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
-    document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchmove', function (e) { if (!document.getElementById('data-settings').contains(e.target)) e.preventDefault(); }, { passive: false });
 
     var buildUrl = "Build";
     var config = {
-      dataUrl: buildUrl + "/39b558e7855fc8b8d9d25ad86e29b649.data.unityweb",
-      frameworkUrl: buildUrl + "/a975beadd302fb8b4a93e42515e1801c.framework.js.unityweb",
-      codeUrl: buildUrl + "/ac508b984bf63e3f769bf73b4566fb30.wasm.unityweb",
-      symbolsUrl: buildUrl + "/4afc2e65ad343f8da217629e83539471.symbols.json.unityweb",
+      dataUrl: buildUrl + "/2f48ad254288c5a627c124d7bfa58c30.data.unityweb",
+      frameworkUrl: buildUrl + "/086b201ded4dae477308bd617ae7e5d0.framework.js.unityweb",
+      codeUrl: buildUrl + "/28dacf80de6daa38370b03b68e5539c5.wasm.unityweb",
+      symbolsUrl: buildUrl + "/3d94fe8dd5b8772253e1cfce95a9a029.symbols.json.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Terry",
       productName: "合成水果铺",
-      productVersion: "1.1.0",
+      productVersion: "1.1.1",
       devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
       showBanner: function (msg, type) { if (type === 'error') showErr(msg); }
     };
-    function showErr(msg) { var e = document.getElementById('err'); console.error(msg); e.textContent = isEnglish ? 'Unable to load the game. Please check your connection and reload.' : '游戏加载失败，请检查网络后刷新。'; e.style.display = 'block'; }
+    function showErr(msg) { try { window.fruitShopAction('load_error'); } catch (_) {} var e = document.getElementById('err'); console.error(msg); e.textContent = isEnglish ? 'Unable to load the game. Please check your connection and reload.' : '游戏加载失败，请检查网络后刷新。'; e.style.display = 'block'; }
 
     var script = document.createElement("script");
     script.src = buildUrl + "/f8ac9ae59ab95e38ea9b34e6b11dafb5.loader.js";
     script.onload = function () {
-      createUnityInstance(canvas, config, function (p) {
+      Promise.resolve().then(function () { return createUnityInstance(canvas, config, function (p) {
         var pct = Math.round(p * 100);
         document.getElementById('fill').style.width = pct + '%';
         document.getElementById('tip').textContent = (isEnglish ? 'Loading ' : '加载中 ') + pct + '%';
-      }).then(function () {
+      }); }).then(function () {
+        document.getElementById('data-link').hidden = true;
         var l = document.getElementById('loading');
         l.style.opacity = '0';
         setTimeout(function () { l.style.display = 'none'; }, 350);
